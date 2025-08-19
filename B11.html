@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>床台旋轉座標偏移模擬（中心 = 0,0）</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #1a1f29;
+      --panel-2: #131722;
+      --text: #e6e8ec;
+      --muted: #98a2b3;
+      --accent: #4cc9f0;
+      --good: #7ee787;
+      --warn: #f0c36e;
+      --bad: #ff7b72;
+      --grid: #2a3040;
+      --border: #2b3240;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 10% -20%, #1b2230 0%, var(--bg) 60%);
+    }
+    .wrap { display: grid; grid-template-columns: 400px 1fr; gap: 16px; height: 100%; padding: 16px; }
+    .panel { background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%); border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+    h1 { margin: 0 0 10px; font-weight: 700; font-size: 18px; letter-spacing: .3px; }
+    h2 { margin: 14px 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+    label { font-size: 13px; color: var(--muted); }
+    input, select, button { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: #0f141f; color: var(--text); outline: none; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,201,240,.15); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .small { font-size: 12px; color: var(--muted); }
+    .result {
+      margin-top: 10px; padding: 10px; border-radius: 10px; background: #0d121b; border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #0d1622; border: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+    .controls { display: grid; gap: 12px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn { background: #0e1a26; border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,201,240,.12); }
+    .canvas-wrap { position: relative; height: 100%; }
+    canvas { width: 100%; height: 100%; display: block; background: #0b0f16; border: 1px solid var(--border); border-radius: 14px; }
+    .legend { position: absolute; left: 12px; top: 12px; background: rgba(0,0,0,.45); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); backdrop-filter: blur(6px); }
+    .legend div { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); margin: 3px 0; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot-blue { background: #58a6ff; }
+    .dot-green { background: #7ee787; }
+    .dot-red { background: #ff7b72; border-radius: 2px; width: 12px; height: 12px; }
+    .radio-row { display: flex; gap: 10px; align-items: center; }
+    .radio-row label { color: var(--text); font-size: 13px; }
+    @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel" style="display:flex; flex-direction:column; gap:10px;">
+      <h1>床台旋轉座標偏移模擬 <span class="badge">中心 = (0, 0)</span></h1>
+      <div class="controls">
+        <div>
+          <h2>床台尺寸 (mm)</h2>
+          <div class="row">
+            <div class="grid">
+              <label for="w">寬 W (X方向)</label>
+              <input id="w" type="number" step="1" min="1" value="1000" />
+            </div>
+            <div class="grid">
+              <label for="h">高 H (Z方向)</label>
+              <input id="h" type="number" step="1" min="1" value="1000" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h2>點與旋轉中心 (mm)</h2>
+          <div class="row">
+            <div class="grid">
+              <label for="x">點 P：X</label>
+              <input id="x" type="number" step="0.01" value="100" />
+            </div>
+            <div class="grid">
+              <label for="z">點 P：Z</label>
+              <input id="z" type="number" step="0.01" value="100" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="grid">
+              <label for="xc">中心 C：Xc</label>
+              <input id="xc" type="number" step="0.01" value="0" />
+            </div>
+            <div class="grid">
+              <label for="zc">中心 C：Zc</label>
+              <input id="zc" type="number" step="0.01" value="0" />
+            </div>
+          </div>
+          <div class="radio-row small" style="margin-top:6px;">
+            <input type="radio" id="editP" name="editTarget" value="P" checked>
+            <label for="editP">點擊畫布編輯 <b>P</b></label>
+            <input type="radio" id="editC" name="editTarget" value="C">
+            <label for="editC">點擊畫布編輯 <b>C</b></label>
+          </div>
+        </div>
+
+        <div>
+          <h2>旋轉角度</h2>
+          <div class="row-3">
+            <div class="grid">
+              <label for="ang">角度 (°)</label>
+              <input id="ang" type="number" step="0.01" value="25" />
+            </div>
+            <div class="grid">
+              <label for="dir">方向</label>
+              <select id="dir">
+                <option value="ccw">逆時針 (+)</option>
+                <option value="cw">順時針 (-)</option>
+              </select>
+            </div>
+            <div class="grid">
+              <label>&nbsp;</label>
+              <button id="reset" class="btn">重設</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:6px;">X 向右、Z 向上。逆時針為正角。床台中心固定為 (0,0)。</div>
+        </div>
+
+        <div class="result" id="result">結果：—</div>
+      </div>
+    </section>
+
+    <section class="panel canvas-wrap">
+      <canvas id="canvas"></canvas>
+      <div class="legend">
+        <div><span class="dot dot-blue"></span> P (旋轉前)</div>
+        <div><span class="dot dot-green"></span> P' (旋轉後)</div>
+        <div><span class="dot dot-red" style="border-radius:2px"></span> C (旋轉中心)</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- DOM ---
+    const $ = (id) => document.getElementById(id);
+    const wEl = $("w"), hEl = $("h"), xEl = $("x"), zEl = $("z"), xcEl = $("xc"), zcEl = $("zc");
+    const angEl = $("ang"), dirEl = $("dir"), resultEl = $("result"), canvas = $("canvas");
+    const editP = $("editP"), editC = $("editC");
+
+    // --- Canvas HiDPI resize ---
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      draw();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // --- Math ---
+    function rotatePoint(x, z, xc, zc, deg) {
+      const th = deg * Math.PI / 180;
+      const u = x - xc, v = z - zc;
+      const cp = Math.cos(th), sp = Math.sin(th);
+      const up = cp * u - sp * v;
+      const vp = sp * u + cp * v;
+      const x2 = xc + up, z2 = zc + vp;
+      return { x2, z2, dX: x2 - x, dZ: z2 - z };
+    }
+
+    // world <-> screen transform (centered at canvas center; y-up)
+    function makeTransform(W, H) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pad = 0.08; // 8% padding
+      const s = Math.min((canvas.width / dpr) / (W * (1 + 2*pad)), (canvas.height / dpr) / (H * (1 + 2*pad)));
+      const cx = (canvas.width / dpr) / 2, cz = (canvas.height / dpr) / 2;
+      return { s, cx, cz, pad };
+    }
+
+    function toScreen(t, x, z) {
+      // world -> screen (y down)
+      return {
+        sx: t.cx + x * t.s,
+        sz: t.cz - z * t.s
+      };
+    }
+
+    function toWorld(t, sx, sz) {
+      // screen -> world
+      const x = (sx - t.cx) / t.s;
+      const z = (t.cz - sz) / t.s;
+      return { x, z };
+    }
+
+    // --- Draw helpers ---
+    function drawArrow(ctx, t, x1, z1, x2, z2) {
+      const { sx: ax, sz: az } = toScreen(t, x1, z1);
+      const { sx: bx, sz: bz } = toScreen(t, x2, z2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#9aa4b2';
+      ctx.beginPath(); ctx.moveTo(ax, az); ctx.lineTo(bx, bz); ctx.stroke();
+      // head
+      const ang = Math.atan2(bz - az, bx - ax);
+      const headLen = Math.max(8, 14);
+      ctx.beginPath();
+      ctx.moveTo(bx, bz);
+      ctx.lineTo(bx - headLen * Math.cos(ang - Math.PI/7), bz - headLen * Math.sin(ang - Math.PI/7));
+      ctx.lineTo(bx - headLen * Math.cos(ang + Math.PI/7), bz - headLen * Math.sin(ang + Math.PI/7));
+      ctx.closePath();
+      ctx.fillStyle = '#9aa4b2';
+      ctx.fill();
+    }
+
+    function drawPoint(ctx, t, x, z, color, label) {
+      const { sx, sz } = toScreen(t, x, z);
+      ctx.fillStyle = color; ctx.strokeStyle = color;
+      ctx.beginPath(); ctx.arc(sx, sz, 4, 0, Math.PI * 2); ctx.fill();
+      if (label) {
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.fillStyle = '#e6e8ec';
+        ctx.fillText(label, sx + 6, sz - 6);
+      }
+    }
+
+    function draw() {
+      const W = +wEl.value || 1, H = +hEl.value || 1;
+      const x = +xEl.value || 0, z = +zEl.value || 0;
+      const xc = +xcEl.value || 0, zc = +zcEl.value || 0;
+      const dir = dirEl.value; let ang = +angEl.value || 0; if (dir === 'cw') ang = -ang;
+
+      const t = makeTransform(W, H);
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+
+      // grid background
+      ctx.fillStyle = '#0b0f16';
+      ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+
+      // draw worktable rectangle centered at (0,0)
+      const p0 = toScreen(t, -W/2, -H/2), p1 = toScreen(t, W/2, H/2);
+      ctx.strokeStyle = '#2b3240'; ctx.lineWidth = 2; ctx.strokeRect(p0.sx, p1.sz, p1.sx - p0.sx, p0.sz - p1.sz);
+
+      // axis lines
+      ctx.strokeStyle = '#2a3040'; ctx.lineWidth = 1;
+      const x0 = toScreen(t, -W/2, 0), x1 = toScreen(t, W/2, 0);
+      ctx.beginPath(); ctx.moveTo(x0.sx, x0.sz); ctx.lineTo(x1.sx, x1.sz); ctx.stroke();
+      const z0 = toScreen(t, 0, -H/2), z1 = toScreen(t, 0, H/2);
+      ctx.beginPath(); ctx.moveTo(z0.sx, z0.sz); ctx.lineTo(z1.sx, z1.sz); ctx.stroke();
+
+      // center cross
+      ctx.strokeStyle = '#3b4356';
+      ctx.beginPath(); ctx.moveTo(t.cx - 8, t.cz); ctx.lineTo(t.cx + 8, t.cz); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(t.cx, t.cz - 8); ctx.lineTo(t.cx, t.cz + 8); ctx.stroke();
+
+      // rotated point
+      const rot = rotatePoint(x, z, xc, zc, ang);
+
+      // points and displacement
+      drawPoint(ctx, t, xc, zc, '#ff7b72', ' C');
+      drawPoint(ctx, t, x, z, '#58a6ff', ' P');
+      drawPoint(ctx, t, rot.x2, rot.z2, '#7ee787', " P'");
+      drawArrow(ctx, t, x, z, rot.x2, rot.z2);
+
+      // labels at bottom-left
+      resultEl.textContent = `結果： P' = (${rot.x2.toFixed(4)}, ${rot.z2.toFixed(4)})   ΔX = ${rot.dX.toFixed(4)}   ΔZ = ${rot.dZ.toFixed(4)}`;
+
+      ctx.restore();
+    }
+
+    // --- interactions ---
+    for (const el of [wEl, hEl, xEl, zEl, xcEl, zcEl, angEl, dirEl]) {
+      el.addEventListener('input', draw);
+    }
+
+    $('reset').addEventListener('click', () => {
+      wEl.value = 1000; hEl.value = 1000;
+      xEl.value = 100; zEl.value = 100; xcEl.value = 0; zcEl.value = 0;
+      angEl.value = 25; dirEl.value = 'ccw';
+      draw();
+    });
+
+    // click to set P or C
+    canvas.addEventListener('mousedown', (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const sx = (ev.clientX - rect.left) * (canvas.width / rect.width) / dpr;
+      const sz = (ev.clientY - rect.top) * (canvas.height / rect.height) / dpr;
+      const t = makeTransform(+wEl.value || 1, +hEl.value || 1);
+      const { x, z } = toWorld(t, sx, sz);
+      if (editC.checked) { xcEl.value = x.toFixed(3); zcEl.value = z.toFixed(3); }
+      else { xEl.value = x.toFixed(3); zEl.value = z.toFixed(3); }
+      draw();
+    });
+
+    // init
+    resizeCanvas();
+  </script>
+</body>
+</html>
